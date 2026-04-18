@@ -1,8 +1,8 @@
-# Kimi Code
+# Conscious
 
-> A native Windows desktop AI coding assistant powered by [Moonshot AI](https://platform.kimi.ai), built with Electron.
+> An AI-powered autonomous coding agent for Windows, built with Electron.
 
-Kimi Code gives you a local, chat-based interface to the full suite of Kimi/Moonshot AI models — with agentic file system and shell tools so the AI can read, write, and run code directly on your machine.
+Conscious gives you a local, chat-based interface to a full suite of AI models — with agentic file system and shell tools so the AI can read, write, and run code directly on your machine.
 
 ---
 
@@ -10,22 +10,11 @@ Kimi Code gives you a local, chat-based interface to the full suite of Kimi/Moon
 
 ### AI Models
 
-Switch between the complete Moonshot AI model lineup from the sidebar:
-
-| Model | Description |
-|-------|-------------|
-| `k2.6-code-preview` | Flagship code model — default |
-| `kimi-k2.5` | Newest multimodal model, 256K context, vision |
-| `kimi-k2-0905-preview` / `kimi-k2-0711-preview` | Kimi K2 base models |
-| `kimi-k2-turbo-preview` | Fast inference variant |
-| `kimi-k2-thinking` | Extended chain-of-thought reasoning |
-| `kimi-k2-thinking-turbo` | Fast extended thinking |
-| `moonshot-v1-8k/32k/128k` | Moonshot V1 — 8K, 32K, 128K context |
-| `moonshot-v1-*-vision-preview` | Vision-capable variants |
+Switch between a wide range of AI models from the sidebar, including Kimi/Moonshot, Google Gemini, Grok, Claude, and more.
 
 ### Agentic Tools
 
-Kimi Code can operate directly on your project through a set of built-in tools:
+Conscious can operate directly on your project through a set of built-in tools:
 
 - **Read & write files** — view line-numbered file contents, create or overwrite files
 - **List directories** — sorted directory listing with file sizes
@@ -36,12 +25,7 @@ Kimi Code can operate directly on your project through a set of built-in tools:
 
 ### Authentication
 
-Multiple sign-in methods are supported:
-
-- **Kimi Code API Key** *(recommended)* — paste your key from `kimi.com/code/console`
-- **Kimi Pro Device Code OAuth** — browser-based device authorization for Kimi Pro subscribers
-- **Moonshot Platform OAuth** — embedded browser login that auto-extracts your API key
-- **Manual API Key** — paste any `sk-...` key from `platform.kimi.ai`
+Multiple sign-in methods are supported across providers.
 
 ### Session Management
 
@@ -51,7 +35,7 @@ Multiple sign-in methods are supported:
 
 ### Autonomous Mode
 
-Toggle **Autonomous Mode** to let Kimi act without confirmation prompts — useful for batch tasks where you want the AI to read, write, and execute without interruption. Disable it when you want to review each action before it runs.
+Toggle **Autonomous Mode** to let the AI act without confirmation prompts — useful for batch tasks where you want it to read, write, and execute without interruption.
 
 ### Input & UX
 
@@ -68,7 +52,7 @@ Toggle **Autonomous Mode** to let Kimi act without confirmation prompts — usef
 Accessible via the sidebar settings button:
 
 - API key management with show/hide toggle and live connection test
-- Model selector with on-demand fetch of your account's available models
+- Model selector
 - Working directory picker (used as the root for all file and shell operations)
 - Custom system prompt
 - Autonomous mode toggle
@@ -81,8 +65,8 @@ Get the latest release from the [Releases](../../releases) page:
 
 | File | Type |
 |------|------|
-| `Kimi.Code.Setup.0.0.1.exe` | Installer (NSIS) — installs to Program Files, creates Start Menu & desktop shortcuts |
-| `Kimi.Code.0.0.1.exe` | Portable — run directly, no installation required |
+| `Conscious.Setup.0.0.1.exe` | Installer (NSIS) — installs to Program Files, creates Start Menu & desktop shortcuts |
+| `Conscious.0.0.1.exe` | Portable — run directly, no installation required |
 
 **Requirements:** Windows 10 x64 or later.
 
@@ -91,16 +75,15 @@ Get the latest release from the [Releases](../../releases) page:
 ## Getting Started
 
 1. Download and run the installer or portable executable.
-2. On first launch, sign in using one of the supported authentication methods.
+2. On first launch, sign in using your preferred AI provider.
 3. Click the folder icon in the sidebar to select your project directory.
-4. Start chatting — ask Kimi to read files, write code, run commands, or search your codebase.
+4. Start chatting — ask Conscious to read files, write code, run commands, or search your codebase.
 
 ---
 
 ## Built With
 
 - [Electron](https://www.electronjs.org/) — cross-platform desktop runtime
-- [Moonshot AI API](https://platform.kimi.ai) — underlying AI models
 - [highlight.js](https://highlightjs.org/) — syntax highlighting
 - [marked](https://marked.js.org/) — Markdown rendering
 
