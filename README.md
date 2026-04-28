@@ -65,8 +65,8 @@ Get the latest release from the [Releases](../../releases) page:
 
 | File | Type |
 |------|------|
-| `Conscious.Setup.0.0.1.exe` | Installer (NSIS) — installs to Program Files, creates Start Menu & desktop shortcuts |
-| `Conscious.0.0.1.exe` | Portable — run directly, no installation required |
+| `Conscious Setup 0.0.2.exe` | Installer (NSIS) — installs to Program Files, creates Start Menu & desktop shortcuts |
+| `Conscious 0.0.2.exe` | Portable — run directly, no installation required |
 
 **Requirements:** Windows 10 x64 or later.
 

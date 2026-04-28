@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: file:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none';" />
+  <title>Conscious</title>
+  <link rel="stylesheet" href="styles.css" />
+  <!-- Bundled locally - no CDN dependency -->
+  <link id="hljs-theme" rel="stylesheet" href="vendor/github-dark.min.css" />
+  <script src="vendor/highlight.min.js"></script>
+  <script src="vendor/marked.umd.js"></script>
+</head>
+<body>
+  <!-- Title Bar — Claude Desktop Style -->
+  <div class="titlebar" id="titlebar">
+    <div class="titlebar-left">
+      <button class="tb-btn" id="btn-toggle-sidebar" title="Toggle sidebar">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <button class="tb-btn" id="btn-splitview" title="Split view">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="3" x2="12" y2="21"/></svg>
+      </button>
+      <button class="tb-btn" id="btn-search-global" title="Search">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      </button>
+    </div>
+    <div class="titlebar-nav">
+      <button class="tb-btn tb-disabled" id="btn-nav-back" title="Back">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <button class="tb-btn tb-disabled" id="btn-nav-forward" title="Forward">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+    </div>
+    <div class="titlebar-center">
+      <div class="app-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="10" fill="#c4956a" opacity="0.2"/>
+          <circle cx="12" cy="12" r="6" fill="#c4956a" opacity="0.4"/>
+          <circle cx="12" cy="12" r="3" fill="#c4956a"/>
+        </svg>
+      </div>
+      <button class="tb-btn" id="btn-settings-titlebar" title="Settings">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+      </button>
+      <div class="code-toggle" id="code-toggle">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        Code
+      </div>
+    </div>
+    <div class="titlebar-drag"></div>
+    <div class="titlebar-controls">
+      <button class="tb-btn" id="btn-minimize" title="Minimize">&#8722;</button>
+      <button class="tb-btn" id="btn-maximize" title="Maximize">&#9633;</button>
+      <button class="tb-btn tb-close" id="btn-close" title="Close">&#10005;</button>
+    </div>
+  </div>
+
+  <!-- Main Layout -->
+  <div class="layout">
+    <!-- Sidebar -->
+    <div class="sidebar" id="sidebar">
+      <!-- Pinned Section -->
+      <div class="sidebar-section sidebar-pinned">
+        <div class="sidebar-label">PINNED</div>
+        <div class="pinned-hint" id="pinned-hint">Drag to pin</div>
+      </div>
+
+      <!-- Project Folder -->
+      <div class="sidebar-section">
+        <div class="sidebar-label">PROJECT</div>
+        <div class="project-folder-switcher" id="project-folder-switcher">
+          <div class="project-folder" id="project-folder" title="Click to change working folder">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/></svg>
+            <div class="project-folder-info">
+              <span class="project-folder-name" id="project-folder-name">No folder selected</span>
+              <span class="project-folder-path" id="project-folder-path">Click to choose a folder</span>
+            </div>
+            <svg class="project-folder-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+          <div class="folder-dropdown" id="folder-dropdown" style="display:none;"></div>
+        </div>
+        <!-- Autonomous Mode toggle (moved to footer mode popup) -->
+        <div class="autonomous-row" id="autonomous-row" style="display:none;" title="When ON, the AI acts without asking for permission on any operation">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          <span>Autonomous Mode</span>
+          <div class="toggle" id="autonomous-toggle">
+            <div class="toggle-knob"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-label">SESSIONS
+          <button class="btn-new-session-inline" id="btn-new-session" title="New session">+</button>
+        </div>
+        <div id="sessions-list">
+          <div class="session-item active" id="default-session">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+            <span>New Session</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-section" style="margin-top: auto;">
+        <!-- Model quick-switcher -->
+        <div class="model-switcher" id="model-switcher">
+          <div class="model-badge" id="model-badge" title="Click to switch model">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+            <span id="model-badge-label">k2.6-code-preview</span>
+          </div>
+          <div class="model-dropdown" id="model-dropdown" style="display:none;">
+            <div class="model-dropdown-group">Kimi K2.6 Code</div>
+            <div class="model-opt" data-model="k2.6-code-preview">k2.6-code-preview <span class="model-tag tag-new">FLAGSHIP</span></div>
+            <div class="model-dropdown-group">Kimi K2.5</div>
+            <div class="model-opt" data-model="kimi-k2.5">kimi-k2.5 <span class="model-tag">NEWEST</span></div>
+            <div class="model-dropdown-group">Kimi K2</div>
+            <div class="model-opt" data-model="kimi-k2-0905-preview">kimi-k2-0905-preview</div>
+            <div class="model-opt" data-model="kimi-k2-0711-preview">kimi-k2-0711-preview</div>
+            <div class="model-opt" data-model="kimi-k2-turbo-preview">kimi-k2-turbo-preview <span class="model-tag tag-fast">FAST</span></div>
+            <div class="model-opt" data-model="kimi-k2-thinking">kimi-k2-thinking <span class="model-tag tag-think">THINK</span></div>
+            <div class="model-opt" data-model="kimi-k2-thinking-turbo">kimi-k2-thinking-turbo</div>
+            <div class="model-dropdown-group">Moonshot V1</div>
+            <div class="model-opt" data-model="moonshot-v1-8k">moonshot-v1-8k <span class="model-tag">8K</span></div>
+            <div class="model-opt" data-model="moonshot-v1-32k">moonshot-v1-32k <span class="model-tag">32K</span></div>
+            <div class="model-opt" data-model="moonshot-v1-128k">moonshot-v1-128k <span class="model-tag">128K</span></div>
+            <div class="model-dropdown-group">Vision</div>
+            <div class="model-opt" data-model="moonshot-v1-8k-vision-preview">v1-8k-vision <span class="model-tag tag-vision">👁</span></div>
+            <div class="model-opt" data-model="moonshot-v1-32k-vision-preview">v1-32k-vision <span class="model-tag tag-vision">👁</span></div>
+            <div class="model-opt" data-model="moonshot-v1-128k-vision-preview">v1-128k-vision <span class="model-tag tag-vision">👁</span></div>
+            <!-- Gemini OAuth models (shown when Google account logged in) -->
+            <div class="model-dropdown-group gemini-oauth-models" style="display:none;">Gemini (Google Account)</div>
+            <div class="model-opt gemini-oauth-models" data-model="gemini-3.1-pro-preview" data-provider="gemini_oauth" style="display:none;">gemini-3.1-pro-preview <span class="model-tag" style="background:#4285f4">NEW</span></div>
+            <div class="model-opt gemini-oauth-models" data-model="gemini-2.5-pro" data-provider="gemini_oauth" style="display:none;">gemini-2.5-pro <span class="model-tag" style="background:#4285f4">GOOGLE</span></div>
+            <div class="model-opt gemini-oauth-models" data-model="gemini-2.5-flash" data-provider="gemini_oauth" style="display:none;">gemini-2.5-flash <span class="model-tag tag-fast">FAST</span></div>
+            <div class="model-opt gemini-oauth-models" data-model="gemini-2.0-flash" data-provider="gemini_oauth" style="display:none;">gemini-2.0-flash</div>
+            <!-- Grok OAuth models (shown when Super Grok logged in) -->
+            <div class="model-dropdown-group grok-oauth-models" style="display:none;">Grok (Super Grok)</div>
+            <div class="model-opt grok-oauth-models" data-model="grok-4.20" data-provider="grok_oauth" style="display:none;">grok-4.20 <span class="model-tag" style="background:#ff6b35;">NEWEST</span></div>
+            <div class="model-opt grok-oauth-models" data-model="grok-4.20-heavy" data-provider="grok_oauth" style="display:none;">grok-4.20-heavy <span class="model-tag" style="background:#ff6b35;">HEAVY</span></div>
+            <div class="model-opt grok-oauth-models" data-model="grok-4" data-provider="grok_oauth" style="display:none;">grok-4</div>
+            <div class="model-opt grok-oauth-models" data-model="grok-3" data-provider="grok_oauth" style="display:none;">grok-3</div>
+          </div>
+        </div>
+        <button class="btn-settings" id="btn-settings" style="display:none;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+          Settings
+        </button>
+        <button class="btn-logout" id="btn-logout" style="display:none;">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16,17 21,12 16,7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          Sign Out
+        </button>
+      </div>
+      <!-- User Profile (Claude Desktop style) -->
+      <div class="sidebar-user" id="sidebar-user">
+        <div class="user-profile-click" id="user-profile-click">
+          <div class="user-avatar" id="user-avatar">U</div>
+          <span class="user-name" id="user-name">User</span>
+        </div>
+        <button class="user-settings-btn" id="btn-user-settings" title="Settings">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+        </button>
+        <!-- User Popup -->
+        <div class="user-popup" id="user-popup">
+          <div class="user-popup-opt" id="user-popup-settings">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+            Settings
+          </div>
+          <div class="user-popup-sep"></div>
+          <div class="user-popup-opt user-popup-logout" id="user-popup-logout">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16,17 21,12 16,7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            Sign Out
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chat Area -->
+    <div class="chat-area">
+      <!-- Chat Header (Claude Desktop style) -->
+      <div class="chat-header" id="chat-header">
+        <svg class="chat-header-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/></svg>
+        <div class="chat-header-title" id="chat-header-title">
+          <strong id="chat-header-project">conscious-app</strong> / <span id="chat-header-session">New Session</span>
+        </div>
+        <svg class="chat-header-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+      <!-- Messages -->
+      <div class="messages" id="messages">
+        <div class="welcome-screen" id="welcome-screen">
+          <div class="welcome-orb">
+            <svg width="56" height="56" viewBox="0 0 56 56" fill="none">
+              <circle cx="28" cy="28" r="28" fill="url(#orb-grad)" opacity="0.18"/>
+              <circle cx="28" cy="28" r="18" fill="url(#orb-grad)" opacity="0.28"/>
+              <circle cx="28" cy="28" r="9" fill="url(#orb-grad)"/>
+              <defs>
+                <radialGradient id="orb-grad" cx="40%" cy="35%" r="60%">
+                  <stop offset="0%" stop-color="#e8b88a"/>
+                  <stop offset="100%" stop-color="#c4956a"/>
+                </radialGradient>
+              </defs>
+            </svg>
+          </div>
+          <div class="welcome-heading">
+            <h1>Conscious</h1>
+            <p>Your autonomous AI coding agent</p>
+          </div>
+          <div class="welcome-tips">
+            <div class="tip-card">
+              <div class="tip-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+              </div>
+              <div class="tip-text">
+                <strong>Read & write files</strong>
+                <span>Read, create, or modify any file</span>
+              </div>
+            </div>
+            <div class="tip-card">
+              <div class="tip-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+              </div>
+              <div class="tip-text">
+                <strong>Run commands</strong>
+                <span>Execute shell commands and see output</span>
+              </div>
+            </div>
+            <div class="tip-card">
+              <div class="tip-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              </div>
+              <div class="tip-text">
+                <strong>Search code</strong>
+                <span>Grep and glob across your codebase</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tool Activity -->
+      <div class="tool-activity" id="tool-activity" style="display:none;">
+        <div class="tool-activity-inner" id="tool-activity-inner"></div>
+      </div>
+
+      <!-- Git Status Bar (Claude Desktop style) -->
+      <div class="git-bar" id="git-bar" style="display:none;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 009 9"/></svg>
+        <div class="git-branch">
+          <span id="git-branch-from">master</span>
+          <span class="git-arrow">←</span>
+          <span id="git-branch-to">master</span>
+        </div>
+        <div class="git-stats">
+          <span class="git-stat-add" id="git-stat-add">+0</span>
+          <span class="git-stat-del" id="git-stat-del">-0</span>
+          <button class="git-btn-pr" id="git-btn-pr">Create PR <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button>
+        </div>
+      </div>
+
+      <!-- Permanent Agent Status Bar -->
+      <div class="agent-orb-bar" id="agent-orb-bar">
+        <div class="agent-orb-wrap">
+          <svg class="agent-orb-svg" width="20" height="20" viewBox="0 0 56 56" fill="none">
+            <circle cx="28" cy="28" r="28" fill="url(#orb-grad-bar)" opacity="0.18"/>
+            <circle cx="28" cy="28" r="18" fill="url(#orb-grad-bar)" opacity="0.28"/>
+            <circle cx="28" cy="28" r="9" fill="url(#orb-grad-bar)"/>
+            <defs>
+              <radialGradient id="orb-grad-bar" cx="40%" cy="35%" r="60%">
+                <stop offset="0%" stop-color="#e8b88a"/>
+                <stop offset="100%" stop-color="#c4956a"/>
+              </radialGradient>
+            </defs>
+          </svg>
+        </div>
+        <div class="agent-orb-lines">
+          <span class="agent-orb-line"></span>
+          <span class="agent-orb-line"></span>
+          <span class="agent-orb-line"></span>
+        </div>
+        <span class="agent-orb-text" id="agent-orb-text"></span>
+      </div>
+
+      <!-- Input Area -->
+      <div class="input-area" id="input-area">
+        <!-- Slash command & @ mention popup -->
+        <div class="command-popup" id="command-popup" style="display:none;"></div>
+        <!-- Drop Zone Overlay -->
+        <div class="drop-zone-overlay" id="drop-zone-overlay" style="display:none;">
+          <div class="drop-zone-inner">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <span>Drop files to attach</span>
+          </div>
+        </div>
+        <div class="input-wrapper">
+          <textarea
+            id="chat-input"
+            placeholder="Type / for commands"
+            rows="1"
+            spellcheck="false"
+          ></textarea>
+          <div class="input-actions">
+            <button class="btn-attach" id="btn-attach" title="Attach file" style="display:none;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/></svg>
+            </button>
+            <button class="btn-send" id="btn-send" title="Send (Enter)">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 10 4 15 9 20"/><path d="M20 4v7a4 4 0 01-4 4H4"/></svg>
+            </button>
+            <button class="btn-stop-input" id="btn-stop-input" title="Stop (Esc)" style="display:none;">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="input-meta">
+          <span id="token-count" class="token-count">0 tokens</span>
+          <span class="input-hint">Enter to send · / commands · @ files · Drag &amp; drop</span>
+        </div>
+        <!-- Live Session Status Bar -->
+        <div class="session-status-bar" id="session-status-bar">
+          <div class="ssb-item" id="ssb-tokens" title="Session token usage">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+            <span id="ssb-tokens-text">0 tokens</span>
+          </div>
+          <div class="ssb-sep">·</div>
+          <div class="ssb-item" id="ssb-calls" title="API calls this session">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13"/><polygon points="22,2 15,22 11,13 2,9"/></svg>
+            <span id="ssb-calls-text">0 calls</span>
+          </div>
+          <div class="ssb-sep">·</div>
+          <div class="ssb-item" id="ssb-files" title="File changes this session (click for history)">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/></svg>
+            <span id="ssb-files-text">0 edits</span>
+          </div>
+          <div class="ssb-sep">·</div>
+          <div class="ssb-item" id="ssb-memory" title="Project memory status">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 0110 10 10 10 0 01-10 10A10 10 0 012 12 10 10 0 0112 2z"/><path d="M12 6v6"/><circle cx="12" cy="16" r="1"/></svg>
+            <span id="ssb-memory-text">No memory</span>
+          </div>
+          <div class="ssb-sep">·</div>
+          <div class="ssb-item" id="ssb-context" title="Context window usage">
+            <div class="ssb-context-bar"><div class="ssb-context-fill" id="ssb-context-fill"></div></div>
+            <span id="ssb-context-text">0%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer Bar (Claude Desktop style) -->
+      <div class="footer-bar" id="footer-bar">
+        <div class="footer-left">
+          <div class="mode-selector" id="mode-selector">
+            <button class="footer-btn mode-btn" id="footer-mode-btn" title="Switch mode (Ctrl+M)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+              <span id="mode-btn-label">Accept edits</span>
+            </button>
+            <!-- Mode Popup -->
+            <div class="mode-popup" id="mode-popup">
+              <div class="mode-popup-header">
+                <span>Mode</span>
+                <div class="mode-shortcut">
+                  <kbd>⇧</kbd><kbd>Ctrl</kbd><kbd>M</kbd>
+                </div>
+              </div>
+              <div class="mode-opt" data-mode="ask" id="mode-opt-ask">
+                <span class="mode-opt-label">Ask permissions</span>
+                <span class="mode-opt-key">1</span>
+              </div>
+              <div class="mode-opt active" data-mode="accept" id="mode-opt-accept">
+                <span class="mode-opt-check">✓</span>
+                <span class="mode-opt-label">Accept edits</span>
+                <span class="mode-opt-key">2</span>
+              </div>
+              <div class="mode-opt" data-mode="plan" id="mode-opt-plan">
+                <span class="mode-opt-label">Plan mode</span>
+                <span class="mode-opt-key">3</span>
+              </div>
+              <div class="mode-opt mode-opt-disabled" data-mode="autonomous" id="mode-opt-autonomous">
+                <span class="mode-opt-label">Autonomous mode</span>
+                <span class="mode-opt-sub">Full auto — no confirmations</span>
+              </div>
+            </div>
+          </div>
+          <div class="footer-sep"></div>
+          <button class="footer-btn" id="footer-btn-save" title="Save session">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          </button>
+          <button class="footer-btn" id="footer-btn-add" title="Attach file">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+          <button class="footer-btn" id="footer-btn-voice" title="Voice input">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+          </button>
+          <button class="footer-btn" id="footer-btn-expand" title="Expand input">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+        </div>
+        <div class="footer-right">
+          <span class="footer-status" id="footer-status"></span>
+          <span class="footer-model-label" id="footer-model-label">
+            <span id="footer-model-name">Kimi K2.6</span>
+            ·
+            <span id="footer-model-mode">Code</span>
+          </span>
+          <div class="footer-model-dot" id="footer-model-dot" title="Context & usage">
+            <svg width="16" height="16" viewBox="0 0 20 20">
+              <circle class="ring-bg" cx="10" cy="10" r="7"/>
+              <circle class="ring-fill" id="usage-ring-fill" cx="10" cy="10" r="7"
+                stroke-dasharray="43.98" stroke-dashoffset="35.18"/>
+            </svg>
+            <!-- Usage Popup -->
+            <div class="usage-popup" id="usage-popup">
+              <div class="usage-row" id="usage-context-row">
+                <div style="flex:1;">
+                  <div class="usage-label">Context window</div>
+                  <div class="usage-bar"><div class="usage-bar-fill" id="usage-context-bar" style="width:20%"></div></div>
+                </div>
+                <div class="usage-value">
+                  <span id="usage-context-text">0k / 200.0k (0%)</span>
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                </div>
+              </div>
+              <div class="usage-section-label">Plan usage</div>
+              <div class="usage-row">
+                <div style="flex:1;">
+                  <div class="usage-label">5-hour limit</div>
+                  <div class="usage-bar"><div class="usage-bar-fill" id="usage-5h-bar" style="width:0%"></div></div>
+                </div>
+                <div class="usage-value">
+                  <span id="usage-5h-text">0% · resets —</span>
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                </div>
+              </div>
+              <div class="usage-row">
+                <div style="flex:1;">
+                  <div class="usage-label">Weekly · all models</div>
+                  <div class="usage-bar"><div class="usage-bar-fill" id="usage-weekly-bar" style="width:0%"></div></div>
+                </div>
+                <div class="usage-value">
+                  <span id="usage-weekly-text">0% · resets —</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Split Panel -->
+    <div class="split-panel" id="split-panel">
+      <div class="split-panel-header">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+        <select class="split-session-select" id="split-session-select"></select>
+        <button class="split-close-btn" id="split-close-btn">✕</button>
+      </div>
+      <div class="split-messages" id="split-messages"></div>
+    </div>
+  </div>
+
+  <!-- Login Screen (shown when no API key) -->
+  <div class="login-overlay" id="login-overlay">
+    <div class="login-card">
+      <div class="login-logo">
+        <svg width="52" height="52" viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="10" fill="#c4956a" opacity="0.15"/>
+          <circle cx="12" cy="12" r="6" fill="#c4956a" opacity="0.3"/>
+          <circle cx="12" cy="12" r="3" fill="#c4956a"/>
+        </svg>
+      </div>
+      <h1 class="login-title">Conscious</h1>
+      <p class="login-subtitle">Connect your AI provider to get started</p>
+
+      <!-- Provider Tabs -->
+      <div class="login-tabs" id="login-tabs">
+        <button class="login-tab active" data-provider="kimi">
+          <span class="tab-dot" style="background:#00d4ff"></span>Kimi
+        </button>
+        <button class="login-tab" data-provider="openai">
+          <span class="tab-dot" style="background:#10a37f"></span>OpenAI
+        </button>
+        <button class="login-tab" data-provider="gemini">
+          <span class="tab-dot" style="background:#4285f4"></span>Gemini
+        </button>
+        <button class="login-tab" data-provider="grok">
+          <span class="tab-dot" style="background:#ff6b35"></span>Grok
+        </button>
+        <button class="login-tab" data-provider="perplexity">
+          <span class="tab-dot" style="background:#22b8cd"></span>Perplexity
+        </button>
+        <button class="login-tab" data-provider="deepseek">
+          <span class="tab-dot" style="background:#4d6bfe"></span>DeepSeek
+        </button>
+        <button class="login-tab" data-provider="qwen">
+          <span class="tab-dot" style="background:#6b48ff"></span>Qwen
+        </button>
+        <button class="login-tab" data-provider="custom">
+          <span class="tab-dot" style="background:#a78bfa"></span>Custom
+        </button>
+      </div>
+
+      <!-- ═══════ TAB: KIMI ═══════ -->
+      <div class="login-tab-content active" id="login-panel-kimi">
+        <div class="login-methods">
+          <!-- Kimi Code API Key -->
+          <div class="kimi-code-apikey-form">
+            <div class="kimi-code-apikey-header">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              <span>Kimi Code API Key</span>
+              <span class="pro-badge">PRO</span>
+            </div>
+            <div class="apikey-input-row">
+              <input type="password" id="kimi-code-apikey-input" placeholder="Paste your key from kimi.com/code/console" autocomplete="off" spellcheck="false" />
+              <button class="btn-ghost" id="kimi-code-toggle-key">Show</button>
+            </div>
+            <div class="form-hint">
+              Get your key at <a href="#" id="link-kimi-code-console">kimi.com/code/console</a> → API Keys
+            </div>
+            <button class="btn-primary btn-login-submit" id="btn-login-kimicode" style="width:100%;margin-top:4px;">Sign In with Kimi Code</button>
+          </div>
+
+          <div class="login-divider"><span>or device login</span></div>
+
+          <!-- Kimi Pro OAuth Device Code flow -->
+          <button class="btn-kimi-pro" id="btn-kimi-pro-login">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 8 12 12 14 14"/></svg>
+            Login with Kimi Pro (Device Code)
+            <span class="pro-badge">PRO</span>
+          </button>
+
+          <div class="device-code-panel" id="device-code-panel" style="display:none;">
+            <p class="device-code-hint">Open this link in your browser to authorize:</p>
+            <a class="device-code-url" id="device-code-url-link" href="#"></a>
+            <div class="device-code-row">
+              <span class="device-code-label">Your code:</span>
+              <span class="device-user-code" id="device-user-code">----</span>
+              <button class="btn-copy-device-code" id="device-copy-code">Copy</button>
+            </div>
+            <div class="device-code-status" id="device-code-status">Waiting for authorization…</div>
+          </div>
+
+          <div class="login-divider"><span>or platform API key</span></div>
+
+          <button class="btn-oauth" id="btn-oauth-login">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
+            Continue with Moonshot AI
+            <span class="oauth-badge">OAuth</span>
+          </button>
+
+          <div class="login-divider"><span>or</span></div>
+
+          <div class="login-apikey-form" id="login-apikey-form">
+            <label>Paste your API Key</label>
+            <div class="apikey-input-row">
+              <input type="password" id="login-apikey-input" placeholder="sk-..." autocomplete="off" spellcheck="false" />
+              <button class="btn-ghost" id="login-toggle-key">Show</button>
+            </div>
+            <div class="form-hint">
+              Must be from <a href="#" id="login-platform-link">platform.kimi.ai → API Keys</a>
+            </div>
+            <button class="btn-primary btn-login-submit" id="btn-login-apikey">Sign In</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══════ TAB: OPENAI ═══════ -->
+      <div class="login-tab-content" id="login-panel-openai">
+        <!-- ChatGPT OAuth (browser login) -->
+        <button class="btn-openai-oauth" id="btn-openai-oauth">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 8 12 12 14 14"/></svg>
+          Login with ChatGPT
+          <span class="provider-badge" style="background:#10a37f;">OAUTH</span>
+        </button>
+        <div class="openai-oauth-status" id="openai-oauth-status" style="display:none;"></div>
+
+        <div class="login-divider"><span>or paste API key</span></div>
+
+        <div class="provider-apikey-form provider-openai">
+          <div class="provider-header">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10a37f" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+            <span>OpenAI API Key</span>
+            <span class="provider-badge" style="background:#10a37f;">GPT-5.4</span>
+          </div>
+          <div class="apikey-input-row">
+            <input type="password" id="openai-apikey-input" placeholder="sk-..." autocomplete="off" spellcheck="false" />
+            <button class="btn-ghost" id="openai-toggle-key">Show</button>
+          </div>
+          <div class="form-hint">
+            Get your key at <a href="#" id="link-openai-console">platform.openai.com</a> → API Keys
+          </div>
+          <button class="btn-primary btn-login-submit provider-btn-openai" id="btn-login-openai" style="width:100%;margin-top:4px;">Sign In with API Key</button>
+          <div class="provider-models-hint">
+            <span class="provider-model-pill">gpt-5.4</span>
+            <span class="provider-model-pill">gpt-5.4-mini</span>
+            <span class="provider-model-pill">gpt-5.4-nano</span>
+            <span class="provider-model-pill">o4-mini</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══════ TAB: GEMINI ═══════ -->
+      <div class="login-tab-content" id="login-panel-gemini">
+        <!-- Google OAuth (browser login) -->
+        <button class="btn-google-oauth" id="btn-google-oauth">
+          <svg width="18" height="18" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+            <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+            <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" fill="#FBBC05"/>
+            <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+          </svg>
+          Continue with Google
+          <span class="provider-badge" style="background:#4285f4;">OAUTH</span>
+        </button>
+        <div class="google-oauth-status" id="google-oauth-status" style="display:none;"></div>
+
+        <!-- gemini-cli style: PKCE user-code flow (no local server) -->
+        <button class="btn-google-oauth btn-google-usercode" id="btn-google-usercode" style="margin-top:8px;opacity:0.85;font-size:0.92em;">
+          <svg width="16" height="16" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+            <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+            <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" fill="#FBBC05"/>
+            <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+          </svg>
+          Sign in with code (gemini-cli)
+          <span class="provider-badge" style="background:#34a853;">PKCE</span>
+        </button>
+        <!-- Code paste input — shown after browser opens -->
+        <div id="google-usercode-input-area" style="display:none;margin-top:10px;">
+          <div style="font-size:0.82em;color:var(--text-secondary);margin-bottom:6px;">
+            Google will redirect to <code>codeassist.google.com/authcode</code> and show you a code. Paste it here:
+          </div>
+          <div style="display:flex;gap:6px;">
+            <input id="google-usercode-input" type="text" placeholder="Paste authorization code…" autocomplete="off" spellcheck="false"
+              style="flex:1;padding:7px 10px;border-radius:6px;border:1px solid var(--border);background:var(--bg-secondary);color:var(--text);font-size:0.9em;" />
+            <button id="btn-google-usercode-submit" class="btn-primary" style="padding:7px 14px;font-size:0.9em;">Submit</button>
+            <button id="btn-google-usercode-cancel" class="btn-ghost" style="padding:7px 10px;font-size:0.9em;">Cancel</button>
+          </div>
+        </div>
+        <div class="google-oauth-status" id="google-usercode-status" style="display:none;"></div>
+
+        <!-- API Route Selector -->
+        <div style="margin:12px 0 6px;padding:11px 13px;background:var(--bg-2);border:1px solid var(--border);border-radius:10px;font-size:0.85em;">
+          <div style="font-weight:600;margin-bottom:9px;color:var(--text-0);font-size:0.9em;letter-spacing:0.01em;">Choose API Route</div>
+          <label class="gemini-route-option" style="display:flex;align-items:flex-start;gap:9px;cursor:pointer;margin-bottom:8px;padding:7px 8px;border-radius:7px;transition:background 0.15s;">
+            <input type="radio" name="gemini-route" id="gemini-route-direct" value="direct" checked style="margin-top:3px;accent-color:#34a853;" />
+            <div>
+              <div style="font-weight:600;color:var(--text-0);">Direct Gemini API
+                <span style="background:#34a853;color:#fff;border-radius:4px;padding:1px 6px;font-size:10px;font-weight:700;margin-left:5px;letter-spacing:0.02em;">RECOMMENDED</span>
+              </div>
+              <div style="color:var(--text-2);font-size:0.88em;margin-top:2px;line-height:1.4;">Uses <code style="font-size:0.9em;">generativelanguage.googleapis.com</code> — higher rate limits with Gemini Advanced subscription</div>
+            </div>
+          </label>
+          <label class="gemini-route-option" style="display:flex;align-items:flex-start;gap:9px;cursor:pointer;padding:7px 8px;border-radius:7px;transition:background 0.15s;">
+            <input type="radio" name="gemini-route" id="gemini-route-codeassist" value="codeassist" style="margin-top:3px;accent-color:#4285f4;" />
+            <div>
+              <div style="font-weight:600;color:var(--text-0);">Code Assist</div>
+              <div style="color:var(--text-2);font-size:0.88em;margin-top:2px;line-height:1.4;">Uses <code style="font-size:0.9em;">cloudcode-pa.googleapis.com</code> — free tier capped at 60 req/min (may hit rate limits)</div>
+            </div>
+          </label>
+        </div>
+
+        <div class="login-divider"><span>or paste API key</span></div>
+
+        <div class="provider-apikey-form provider-gemini">
+          <div class="provider-header">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4285f4" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            <span>Google Gemini API Key</span>
+            <span class="provider-badge" style="background:#4285f4;">GEMINI</span>
+          </div>
+          <div class="apikey-input-row">
+            <input type="password" id="gemini-apikey-input" placeholder="AIza… or AQ.…" autocomplete="off" spellcheck="false" />
+            <button class="btn-ghost" id="gemini-toggle-key">Show</button>
+          </div>
+          <div class="form-hint">
+            Get your key at <a href="#" id="link-gemini-console">aistudio.google.com</a> → API Keys
+          </div>
+          <button class="btn-primary btn-login-submit provider-btn-gemini" id="btn-login-gemini" style="width:100%;margin-top:4px;">Sign In with Gemini</button>
+          <div class="provider-models-hint">
+            <span class="provider-model-pill">gemini-3.1-pro</span>
+            <span class="provider-model-pill">gemini-3-flash</span>
+            <span class="provider-model-pill">gemini-2.5-pro</span>
+            <span class="provider-model-pill">gemini-2.5-flash</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══════ TAB: GROK ═══════ -->
+      <div class="login-tab-content" id="login-panel-grok">
+        <div class="provider-apikey-form provider-grok">
+          <div class="provider-header">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ff6b35" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            <span>xAI Grok API Key</span>
+            <span class="provider-badge" style="background:#ff6b35;">GROK</span>
+          </div>
+          <div class="apikey-input-row">
+            <input type="password" id="grok-apikey-input" placeholder="xai-..." autocomplete="off" spellcheck="false" />
+            <button class="btn-ghost" id="grok-toggle-key">Show</button>
+          </div>
+          <div class="form-hint">
+            Get your key at <a href="#" id="link-grok-console">console.x.ai</a> → API Keys
+          </div>
+          <button class="btn-primary btn-login-submit provider-btn-grok" id="btn-login-grok" style="width:100%;margin-top:4px;">Sign In with API Key</button>
+          <div class="provider-models-hint">
+            <span class="provider-model-pill">grok-4.20</span>
+            <span class="provider-model-pill">grok-4</span>
+            <span class="provider-model-pill">grok-3</span>
+          </div>
+        </div>
+
+        <div class="provider-divider" style="margin:12px 0;border-top:1px solid var(--border);opacity:0.4;"></div>
+
+        <div style="margin-bottom:4px;">
+          <div class="provider-header">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ff6b35" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            <span>Super Grok Subscription</span>
+            <span class="provider-badge" style="background:#ff6b35;">FREE</span>
+          </div>
+          <div class="form-hint" style="margin-bottom:8px;">Sign in with your X account — no API key needed</div>
+          <div id="grok-oauth-status" style="display:none;"></div>
+          <button class="btn-primary" id="btn-grok-oauth" style="width:100%;background:#ff6b35;border-color:#ff6b35;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:6px;"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            Sign in with Super Grok
+          </button>
+          <div class="provider-models-hint" style="margin-top:6px;">
+            <span class="provider-model-pill">grok-4.20</span>
+            <span class="provider-model-pill">grok-4.20-heavy</span>
+            <span class="provider-model-pill">grok-3</span>
+          </div>
+        </div>
+
+        <div class="provider-divider" style="margin:12px 0;border-top:1px solid var(--border);opacity:0.4;"></div>
+
+        <div class="provider-apikey-form provider-grok" style="padding-top:0;">
+          <div class="provider-header">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ff6b35" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            <span>Use Login Session</span>
+            <span class="provider-badge" style="background:#ff6b35;">AGENTS</span>
+          </div>
+          <div class="form-hint" style="margin-bottom:8px;">
+            Paste the full <code>cookie:</code> header copied from the Grok browser request to <code>/rest/app-chat/conversations/new</code>.
+          </div>
+          <textarea id="grok-session-input" rows="5" placeholder="cookie: x-anonuserid=...; x-challenge=...; x-signature=...; sso=...; sso-rw=..." spellcheck="false" style="width:100%;resize:vertical;min-height:104px;padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--bg-2);color:var(--text-0);font:inherit;"></textarea>
+          <div class="form-hint" id="grok-session-hint" style="margin-top:8px;">
+            Required for agent-ready sessions: <code>x-anonuserid</code>, <code>x-challenge</code>, <code>x-signature</code>, <code>sso</code>, <code>sso-rw</code>
+          </div>
+          <button class="btn-primary" id="btn-grok-session" style="width:100%;margin-top:10px;background:#ff6b35;border-color:#ff6b35;">Save Login Session</button>
+        </div>
+      </div>
+
+      <!-- ═══════ TAB: PERPLEXITY ═══════ -->
+      <div class="login-tab-content" id="login-panel-perplexity">
+        <div style="margin-bottom:4px;">
+          <div class="provider-header">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#22b8cd" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
+            <span>Perplexity Pro</span>
+            <span class="provider-badge" style="background:#22b8cd;">PRO</span>
+          </div>
+          <div class="form-hint" style="margin-bottom:8px;">Sign in to your Perplexity account — no API key needed</div>
+          <div id="perplexity-oauth-status" style="display:none;"></div>
+          <button class="btn-primary" id="btn-perplexity-oauth" style="width:100%;background:#22b8cd;border-color:#22b8cd;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:6px;"><circle cx="12" cy="12" r="10"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
+            Sign in with Perplexity
+          </button>
+          <div class="provider-models-hint" style="margin-top:6px;">
+            <span class="provider-model-pill">sonar-pro</span>
+            <span class="provider-model-pill">sonar-reasoning</span>
+            <span class="provider-model-pill">gpt-4o</span>
+            <span class="provider-model-pill">claude-3.7-sonnet</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══════ TAB: DEEPSEEK ═══════ -->
+      <div class="login-tab-content" id="login-panel-deepseek">
+        <div class="provider-apikey-form provider-deepseek">
+          <div class="provider-header">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4d6bfe" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+            <span>DeepSeek API Key</span>
+            <span class="provider-badge" style="background:#4d6bfe;">DEEPSEEK</span>
+          </div>
+          <div class="apikey-input-row">
+            <input type="password" id="deepseek-apikey-input" placeholder="sk-..." autocomplete="off" spellcheck="false" />
+            <button class="btn-ghost" id="deepseek-toggle-key">Show</button>
+          </div>
+          <div class="form-hint">
+            Get your key at <a href="#" id="link-deepseek-console">platform.deepseek.com</a> → API Keys
+          </div>
+          <button class="btn-primary btn-login-submit provider-btn-deepseek" id="btn-login-deepseek" style="width:100%;margin-top:4px;background:#4d6bfe;border-color:#4d6bfe;">Sign In with API Key</button>
+          <div class="provider-models-hint">
+            <span class="provider-model-pill">deepseek-chat (V3)</span>
+            <span class="provider-model-pill">deepseek-reasoner (R1)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══════ TAB: QWEN ═══════ -->
+      <div class="login-tab-content" id="login-panel-qwen">
+        <div class="provider-apikey-form provider-qwen">
+          <div class="provider-header">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6b48ff" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+            <span>Qwen (DashScope) API Key</span>
+            <span class="provider-badge" style="background:#6b48ff;">QWEN</span>
+          </div>
+          <div class="apikey-input-row">
+            <input type="password" id="qwen-apikey-input" placeholder="sk-..." autocomplete="off" spellcheck="false" />
+            <button class="btn-ghost" id="qwen-toggle-key">Show</button>
+          </div>
+          <div class="form-hint">
+            Get your key at <a href="#" id="link-qwen-console">dashscope-intl.aliyuncs.com</a> → API Keys<br/>
+            <span style="opacity:0.7;">Uses the international DashScope endpoint (OpenAI-compatible)</span>
+          </div>
+          <button class="btn-primary btn-login-submit provider-btn-qwen" id="btn-login-qwen" style="width:100%;margin-top:4px;background:#6b48ff;border-color:#6b48ff;">Sign In with API Key</button>
+          <div class="provider-models-hint">
+            <span class="provider-model-pill">qwen3-235b-a22b</span>
+            <span class="provider-model-pill">qwen3-32b</span>
+            <span class="provider-model-pill">qwq-32b</span>
+            <span class="provider-model-pill">qwen-max</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══════ TAB: CUSTOM ═══════ -->
+      <div class="login-tab-content" id="login-panel-custom">
+        <div class="provider-apikey-form provider-custom">
+          <div class="provider-header">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 010 14.14M4.93 4.93a10 10 0 000 14.14"/><path d="M15.54 8.46a5 5 0 010 7.07M8.46 8.46a5 5 0 000 7.07"/></svg>
+            <span>Custom OpenAI-Compatible Provider</span>
+            <span class="provider-badge" style="background:#a78bfa;">CUSTOM</span>
+          </div>
+
+          <div class="form-group" style="margin-top:10px;">
+            <label style="font-size:11px;color:var(--text-2);margin-bottom:4px;display:block;">Base URL</label>
+            <input type="text" id="custom-login-base-url" placeholder="https://api.yourprovider.com/v1" autocomplete="off" spellcheck="false"
+              style="width:100%;padding:8px 10px;background:var(--bg-3);border:1px solid var(--border);border-radius:6px;color:var(--text-1);font-size:13px;box-sizing:border-box;" />
+            <div class="form-hint">Any OpenAI-compatible endpoint — OpenRouter, Together AI, Groq, Ollama, etc.</div>
+          </div>
+
+          <div class="form-group" style="margin-top:8px;">
+            <label style="font-size:11px;color:var(--text-2);margin-bottom:4px;display:block;">API Key</label>
+            <div class="apikey-input-row">
+              <input type="password" id="custom-login-apikey" placeholder="sk-..." autocomplete="off" spellcheck="false" />
+              <button class="btn-ghost" id="custom-login-toggle-key">Show</button>
+            </div>
+          </div>
+
+          <div class="form-hint" style="margin-top:4px;">
+            <a href="#" id="custom-login-fetch-models">Fetch models</a> from provider &nbsp;·&nbsp;
+            <a href="#" id="custom-login-test">Test connection</a>
+          </div>
+          <div id="custom-login-result" style="display:none;margin-top:8px;padding:7px 10px;border-radius:6px;font-size:11px;font-family:monospace;white-space:pre-wrap;word-break:break-all;"></div>
+
+          <div style="margin-top:10px;">
+            <label style="font-size:11px;color:var(--text-2);margin-bottom:4px;display:block;">Model</label>
+            <select id="custom-login-model" style="width:100%;padding:8px 10px;background:var(--bg-3);border:1px solid var(--border);border-radius:6px;color:var(--text-1);font-size:13px;">
+              <option value="">— fetch models or type below —</option>
+            </select>
+            <input type="text" id="custom-login-model-manual" placeholder="or type model name manually" autocomplete="off" spellcheck="false"
+              style="width:100%;margin-top:6px;padding:8px 10px;background:var(--bg-3);border:1px solid var(--border);border-radius:6px;color:var(--text-1);font-size:13px;box-sizing:border-box;" />
+          </div>
+
+          <button class="btn-primary btn-login-submit" id="btn-login-custom" style="width:100%;margin-top:12px;background:#a78bfa;border-color:#a78bfa;">
+            Connect Custom Provider
+          </button>
+        </div>
+      </div>
+
+      <p class="login-legal">Connect any OpenAI-compatible AI provider</p>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-overlay" id="settings-modal" style="display:none;">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Settings</h2>
+        <button class="modal-close" id="close-settings">&#10005;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Kimi API Key</label>
+          <div class="input-with-action">
+            <input type="password" id="setting-apikey" placeholder="sk-..." />
+            <button id="toggle-apikey" class="btn-ghost">Show</button>
+          </div>
+          <div class="form-hint">Get your key at <a href="#" id="link-moonshot">platform.kimi.ai</a> &nbsp;·&nbsp; <a href="#" id="test-connection">Test connection</a></div>
+          <div id="connection-test-result" style="display:none; margin-top:6px; padding:7px 10px; border-radius:4px; font-size:11px; font-family:monospace; white-space:pre-wrap; word-break:break-all;"></div>
+        </div>
+
+
+        <div class="form-group-separator"></div>
+        <div class="form-group">
+          <label>Model</label>
+          <div class="input-with-action">
+            <select id="setting-model">
+              <optgroup label="★ Kimi K2.6 Code">
+                <option value="k2.6-code-preview" selected>k2.6-code-preview — flagship code model</option>
+              </optgroup>
+              <optgroup label="✦ Kimi K2.5 (Multi-modal)">
+                <option value="kimi-k2.5">kimi-k2.5 — newest, 256K ctx, vision</option>
+              </optgroup>
+              <optgroup label="Kimi K2">
+                <option value="kimi-k2-0905-preview">kimi-k2-0905-preview</option>
+                <option value="kimi-k2-0711-preview">kimi-k2-0711-preview</option>
+                <option value="kimi-k2-turbo-preview">kimi-k2-turbo-preview — fast</option>
+                <option value="kimi-k2-thinking">kimi-k2-thinking — extended thinking</option>
+                <option value="kimi-k2-thinking-turbo">kimi-k2-thinking-turbo — fast thinking</option>
+              </optgroup>
+              <optgroup label="Moonshot V1">
+                <option value="moonshot-v1-8k">moonshot-v1-8k (8K ctx)</option>
+                <option value="moonshot-v1-32k">moonshot-v1-32k (32K ctx)</option>
+                <option value="moonshot-v1-128k">moonshot-v1-128k (128K ctx)</option>
+              </optgroup>
+              <optgroup label="Moonshot V1 Vision">
+                <option value="moonshot-v1-8k-vision-preview">moonshot-v1-8k-vision-preview</option>
+                <option value="moonshot-v1-32k-vision-preview">moonshot-v1-32k-vision-preview</option>
+                <option value="moonshot-v1-128k-vision-preview">moonshot-v1-128k-vision-preview</option>
+              </optgroup>
+            </select>
+            <button id="fetch-models" class="btn-ghost" title="Fetch available models from your account">Fetch</button>
+          </div>
+          <div class="form-hint" id="model-fetch-status"></div>
+        </div>
+        <div class="form-group">
+          <label>Working Directory</label>
+          <div class="input-with-action">
+            <input type="text" id="setting-workdir" placeholder="C:\Users\..." />
+            <button id="browse-workdir" class="btn-ghost">Browse</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Appearance</label>
+          <div class="autonomous-settings-row">
+            <div class="toggle" id="theme-toggle-settings">
+              <div class="toggle-knob"></div>
+            </div>
+            <span class="form-hint" style="margin:0">Light mode</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Autonomous Mode</label>
+          <div class="autonomous-settings-row">
+            <div class="toggle" id="autonomous-toggle-settings">
+              <div class="toggle-knob"></div>
+            </div>
+            <span class="form-hint" style="margin:0">Skip all confirmation dialogs — AI acts fully autonomously (write, execute, delete without asking)</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>System Prompt</label>
+          <textarea id="setting-system" rows="4" placeholder="Optional system prompt..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" id="cancel-settings">Cancel</button>
+        <button class="btn-primary" id="save-settings">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div class="modal-overlay" id="confirm-modal" style="display:none;">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2 id="confirm-title">Confirm</h2>
+      </div>
+      <div class="modal-body">
+        <p id="confirm-message"></p>
+        <div class="confirm-detail" id="confirm-detail"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" id="confirm-deny">Deny</button>
+        <button class="btn-primary" id="confirm-allow">Allow</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Session Search Overlay -->
+  <div class="search-overlay" id="search-overlay">
+    <div class="search-backdrop" id="search-backdrop"></div>
+    <div class="search-box">
+      <div class="search-input-row">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="search-input" placeholder="Search sessions…" autocomplete="off" spellcheck="false" />
+        <kbd>Esc</kbd>
+      </div>
+      <div class="search-results" id="search-results"></div>
+    </div>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
